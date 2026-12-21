@@ -34,16 +34,9 @@ struct OceanForecastPanel: View {
                         .frame(maxWidth: .infinity, minHeight: 40)
                 }.buttonStyle(.bordered).tint(oceanBlue)
 
-                if fromCache, let receivedAt = store.checkedAt {
-                    Text("最終確認：\(OceanDate.full(receivedAt))")
-                        .font(.caption2).foregroundStyle(.secondary)
-                }
             }
 
-            Text("出典：Copernicus Marine　潮向は流れていく方向")
-                .font(.caption2).foregroundStyle(.secondary)
-            Text("モデル予測値・約8〜9km格子・航海用不可")
-                .font(.caption2).foregroundStyle(.secondary)
+
         }
         .fullScreenCover(isPresented: $expanded) {
             if let forecast {
@@ -52,8 +45,7 @@ struct OceanForecastPanel: View {
                         VStack(alignment: .leading, spacing: 18) {
                             OceanForecastInfo(forecast: forecast, fromCache: fromCache)
                             OceanForecastTables(forecast: forecast, wide: true)
-                            Text("出典：Copernicus Marine ・ポテンシャル温度・航海用不可")
-                                .font(.caption).foregroundStyle(.secondary)
+
                         }
                         .frame(maxWidth: 850)
                         .padding(24)
@@ -164,9 +156,8 @@ private struct OceanForecastInfo: View {
                         Text("一部欠損").foregroundStyle(.orange)
                     }
                 }.font(.caption.bold())
-                Text("生成：\(OceanDate.full(forecast.generatedAt)) JST")
-                Text("予測期限：\(OceanDate.full(forecast.windowEnd)) JST")
-                Text("潮流 \(forecast.availability.currentValues)/\(forecast.availability.expectedValues) 件")
+                Text("生成：\(OceanDate.full(forecast.generatedAt))")
+                Text("予測期限：\(OceanDate.full(forecast.windowEnd))")
             }.font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -212,7 +203,7 @@ private struct OceanForecastTables: View {
                     }
                 }.pickerStyle(.menu)
                 if let deep {
-                    Text("\(OceanDate.full(deep.datetime)) JST")
+                    Text("\(OceanDate.full(deep.datetime))")
                         .font(.subheadline.bold())
                     tableHeader(first: "水深")
                     ForEach(deep.depths.sorted { $0.depthM < $1.depthM }, id: \.depthM) { layer in

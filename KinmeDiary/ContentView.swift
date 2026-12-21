@@ -14,7 +14,7 @@ struct ContentView: View {
         VStack(spacing: 0) {
             HStack {
                 Button { page = 0 } label: {
-                    Label("KinmeField", systemImage: "house.fill")
+                    Label("きんめ日誌", systemImage: "house.fill")
                         .font(.title2.bold())
                 }.buttonStyle(.plain)
                 Spacer()
@@ -126,14 +126,7 @@ private struct FieldScreen: View {
                 mapView
                 Divider()
                 sidebar.frame(width: ground == nil ? 300 : 380)
-            }
-            HStack(spacing: 8) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                Text("海図から読み取った参考範囲です。原図・測地系未照合／航海用不可")
-                Spacer()
-                Text("漁場図：端末内蔵／海況：Copernicus")
-            }.font(.caption.weight(.medium)).foregroundStyle(.orange)
-                .padding(10).background(Color(uiColor: .secondarySystemGroupedBackground))
+            }.frame(maxHeight: .infinity)
         }.fullScreenCover(item: $openChart) { selected in
             FishingChartScreen(groundID: selected.id, groundName: selected.name)
         }.task {
@@ -194,31 +187,15 @@ private struct FieldScreen: View {
     }
     private var oceanBar: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                if ocean.loading { ProgressView().controlSize(.small) }
-                if let snapshot = ocean.snapshot {
-                    TimelineView(.periodic(from: .now, by: 60)) { context in
-                        Text(snapshot.index.windowEnd <= context.date
-                             ? "予測期限切れ"
-                             : "海況：\(snapshot.index.groundCount)漁場")
-                            .font(.caption.bold())
-                            .foregroundStyle(snapshot.index.windowEnd <= context.date ? Color.orange : Color.secondary)
-                    }
-                } else {
-                    Text(ocean.keyExists ? "海況未取得" : "鍵ボタンで閲覧キーを設定")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                if let checked = ocean.checkedAt {
-                    Text("最終確認：\(OceanDate.full(checked)) JST").font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                if area != nil {
+            if area != nil {
+                HStack(spacing: 12) {
                     Picker("水深", selection: $mapDepth) {
                         Text("表層").tag(0)
                         ForEach(Array(stride(from: 100, through: 800, by: 100)), id: \.self) { d in
                             Text("\(d)m").tag(d)
                         }
                     }.pickerStyle(.segmented)
+                        .frame(maxWidth: .infinity)
                     if !mapTimes.isEmpty {
                         Picker("予測時刻", selection: Binding<Date?>(
                             get: { mapTime }, set: { chosenTime = $0 })) {
@@ -226,15 +203,25 @@ private struct FieldScreen: View {
                                 Text(OceanDate.full(t)).tag(Optional(t))
                             }
                         }.pickerStyle(.menu)
-                        Text("JST").font(.caption2)
                     }
                 }
+            }
+            if ocean.loading { ProgressView().controlSize(.small) }
+            if let snapshot = ocean.snapshot {
+                TimelineView(.periodic(from: .now, by: 60)) { context in
+                    if snapshot.index.windowEnd <= context.date {
+                        Text("予測期限切れ").font(.caption.bold()).foregroundStyle(.orange)
+                    }
+                }
+            } else {
+                Text(ocean.keyExists ? "海況未取得" : "鍵ボタンで閲覧キーを設定")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             if let message = ocean.message {
                 Text(message).font(.caption).foregroundStyle(.orange)
             }
         }
-        .padding(.horizontal, 14).padding(.vertical, 8)
+        .padding(.horizontal, 14).padding(.vertical, area != nil || ocean.loading || ocean.snapshot == nil || ocean.message != nil ? 8 : 0)
         .background(Color(uiColor: .secondarySystemGroupedBackground))
         .onChange(of: mapDepth) { _, _ in chosenTime = mapTimes.first(where: { $0 >= Date() }) ?? mapTimes.last }
         .onChange(of: mapTimes) { _, times in
@@ -344,7 +331,6 @@ private struct FieldScreen: View {
                 Text(String(format: "%.5f°N  %.5f°E", c.latitude, c.longitude))
                     .font(.subheadline.monospacedDigit())
             }
-            Text(g.note ?? "原図未照合").font(.caption).foregroundStyle(.orange)
             Divider()
             if g.displayRepresentative != nil {
                 OceanForecastPanel(groundID: g.id, groundName: g.name, store: ocean)
